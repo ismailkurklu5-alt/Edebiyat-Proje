@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sözcük Türleri Oyunu</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1828;
+    --surface2: #221f35;
+    --accent: #7c6af7;
+    --accent2: #f7c948;
+    --accent3: #f76a8a;
+    --text: #fffffe;
+    --text2: #a7a3c2;
+    --correct: #4cbb94;
+    --wrong: #f76a8a;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(124,106,247,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 35% at 80% 90%, rgba(247,106,138,0.12) 0%, transparent 60%);
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+  /* ─── WELCOME ─── */
+  #screen-welcome {
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    gap: 1.5rem;
+  }
+  .logo-badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 24px;
+    width: 80px; height: 80px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto;
+    font-size: 36px;
+    box-shadow: 0 0 40px rgba(124,106,247,0.4);
+  }
+  .welcome-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .welcome-sub {
+    color: var(--text2);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .type-chips {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  }
+  .chip {
+    font-size: 13px; font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 30px;
+    letter-spacing: 0.02em;
+  }
+  .chip-isim    { background: #2a1f5e; color: #b4aaff; }
+  .chip-sifat   { background: #1a3a2a; color: #7de8b3; }
+  .chip-zarf    { background: #1a2f45; color: #7ac4f7; }
+  .chip-fiil    { background: #3d1f2e; color: #f7a0bb; }
+  .chip-zamir   { background: #3a2a10; color: #f7d980; }
+  .chip-edat    { background: #2d1f40; color: #c9a8ff; }
+  .chip-baglac  { background: #1a2f20; color: #8de88d; }
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent), #a98fff);
+    border: none; border-radius: var(--radius);
+    padding: 16px 48px;
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.2rem; font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(124,106,247,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(124,106,247,0.5); }
+  .start-btn:active { transform: scale(0.97); }
+
+  /* ─── GAME ─── */
+  #screen-game {
+    max-width: 620px;
+    width: 100%;
+    gap: 1rem;
+  }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; gap: 10px;
+  }
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 30px;
+    padding: 8px 18px;
+    font-size: 13px; font-weight: 700;
+    color: var(--text2);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stat-pill span { color: var(--text); font-size: 15px; }
+  .stat-pill.score span { color: var(--accent2); }
+  .progress-track {
+    width: 100%; height: 6px;
+    background: var(--surface2);
+    border-radius: 6px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 6px;
+    transition: width 0.4s ease;
+  }
+  .question-card {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 2rem;
+  }
+  .q-label {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .sentence {
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.8;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+  .target {
+    display: inline-block;
+    background: rgba(124,106,247,0.2);
+    color: #c4b8ff;
+    border-bottom: 3px solid var(--accent);
+    border-radius: 6px 6px 0 0;
+    padding: 0 8px;
+    font-weight: 900;
+    transition: all 0.2s;
+  }
+  .q-hint {
+    font-size: 13px; color: var(--text2);
+    margin-top: 0.25rem;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  .opt-btn {
+    background: var(--surface);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius-sm);
+    padding: 16px 12px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px; font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .opt-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .opt-btn:hover:not(:disabled)::before { opacity: 0.08; }
+  .opt-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct {
+    background: rgba(76,187,148,0.15);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+  .opt-btn.wrong {
+    background: rgba(247,106,138,0.15);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .opt-btn .check-icon {
+    display: none;
+    float: right;
+    font-size: 16px;
+  }
+  .opt-btn.correct .check-icon { display: inline; content: '✓'; color: var(--correct); }
+  .opt-btn.wrong   .check-icon { display: inline; content: '✗'; color: var(--wrong); }
+
+  .feedback {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 14px; font-weight: 600;
+    line-height: 1.5;
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct {
+    background: rgba(76,187,148,0.12);
+    border: 1px solid rgba(76,187,148,0.3);
+    color: #a8f0d4;
+  }
+  .feedback.wrong {
+    background: rgba(247,106,138,0.12);
+    border: 1px solid rgba(247,106,138,0.3);
+    color: #fbbdd0;
+  }
+  .next-btn {
+    background: var(--surface2);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius-sm);
+    padding: 14px 32px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px; font-weight: 800;
+    color: var(--text);
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.15s;
+    display: none;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+  /* ─── RESULT ─── */
+  #screen-result {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    gap: 1.25rem;
+  }
+  .trophy { font-size: 64px; animation: bounce 0.6s ease; }
+  @keyframes bounce {
+    0%,100%{transform:translateY(0)} 40%{transform:translateY(-18px)} 70%{transform:translateY(-8px)}
+  }
+  .result-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 2rem; font-weight: 800;
+  }
+  .result-big-score {
+    font-family: 'Baloo 2', cursive;
+    font-size: 4rem; font-weight: 900;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .result-subtitle { color: var(--text2); font-size: 1rem; }
+  .result-bars {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .result-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .result-row-label { font-size: 13px; color: var(--text2); font-weight: 600; width: 80px; text-align: left; }
+  .result-bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 6px; overflow: hidden; }
+  .result-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent3)); transition: width 1s ease; }
+  .result-row-val { font-size: 13px; font-weight: 800; color: var(--text); width: 36px; text-align: right; }
+  .replay-btn {
+    background: linear-gradient(135deg, var(--accent), #a98fff);
+    border: none; border-radius: var(--radius);
+    padding: 14px 40px;
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.1rem; font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(124,106,247,0.35);
+    transition: transform 0.15s;
+  }
+  .replay-btn:hover { transform: translateY(-2px); }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  .question-card { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="screen-welcome" class="screen active">
+  <div class="logo-badge">📚</div>
+  <h1 class="welcome-title">Sözcük Türleri<br>Oyunu</h1>
+  <p class="welcome-sub">Cümledeki sözcüklerin türlerini keşfet!<br>15 soruluk bir macera seni bekliyor.</p>
+  <div class="type-chips">
+    <span class="chip chip-isim">İsim</span>
+    <span class="chip chip-sifat">Sıfat</span>
+    <span class="chip chip-zarf">Zarf</span>
+    <span class="chip chip-fiil">Fiil</span>
+    <span class="chip chip-zamir">Zamir</span>
+    <span class="chip chip-edat">Edat</span>
+    <span class="chip chip-baglac">Bağlaç</span>
+  </div>
+  <button class="start-btn" onclick="startGame()">Oyuna Başla →</button>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="top-bar">
+    <div class="stat-pill score">⭐ <span id="score-val">0</span> puan</div>
+    <div class="stat-pill">Soru <span id="q-num">1/15</span></div>
+    <div class="stat-pill">✅ <span id="correct-val">0</span></div>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <div class="question-card" id="question-card">
+    <div class="q-label">Hangi türdür?</div>
+    <div class="sentence" id="sentence"></div>
+    <div class="q-hint">Altı çizili sözcüğün türünü seçin</div>
+  </div>
+  <div class="options-grid" id="options-grid"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">Sonraki →</button>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="trophy" id="trophy">🏆</div>
+  <div class="result-title" id="result-title">Harikasın!</div>
+  <div class="result-big-score" id="result-score">0</div>
+  <div class="result-subtitle" id="result-sub">puan</div>
+  <div class="result-bars">
+    <div class="result-row">
+      <div class="result-row-label">Doğru</div>
+      <div class="result-bar-track"><div class="result-bar-fill" id="bar-correct" style="width:0%;background:linear-gradient(90deg,#4cbb94,#7de8b3)"></div></div>
+      <div class="result-row-val" id="val-correct">0</div>
+    </div>
+    <div class="result-row">
+      <div class="result-row-label">Yanlış</div>
+      <div class="result-bar-track"><div class="result-bar-fill" id="bar-wrong" style="width:0%;background:linear-gradient(90deg,#f76a8a,#ffaabb)"></div></div>
+      <div class="result-row-val" id="val-wrong">0</div>
+    </div>
+    <div class="result-row">
+      <div class="result-row-label">Başarı</div>
+      <div class="result-bar-track"><div class="result-bar-fill" id="bar-pct" style="width:0%"></div></div>
+      <div class="result-row-val" id="val-pct">%0</div>
+    </div>
+  </div>
+  <button class="replay-btn" onclick="restartGame()">🔄 Tekrar Oyna</button>
+</div>
+
+<script>
+const QUESTIONS = [
+  { sentence: "Çocuklar bahçede oynuyor.", target: "Çocuklar",  answer: "İsim",   hint: "Varlıkların adını bildiren sözcüktür.",             opts: ["İsim","Sıfat","Fiil","Zarf"] },
+  { sentence: "Sarı çiçekler açtı.",       target: "Sarı",      answer: "Sıfat",  hint: "İsimlerin özelliğini bildiren sözcüktür.",          opts: ["Zarf","Sıfat","İsim","Zamir"] },
+  { sentence: "Hızlı koştu.",              target: "Hızlı",     answer: "Zarf",   hint: "Fiilin nasıl yapıldığını bildiren sözcüktür.",       opts: ["Sıfat","İsim","Zarf","Fiil"] },
+  { sentence: "Kitabı okudu.",             target: "okudu",     answer: "Fiil",   hint: "Yapış, oluş veya kılışı bildiren sözcüktür.",        opts: ["İsim","Zarf","Sıfat","Fiil"] },
+  { sentence: "O bugün geldi.",            target: "O",         answer: "Zamir",  hint: "İsmin yerini tutan sözcüktür.",                     opts: ["İsim","Zamir","Sıfat","Bağlaç"] },
+  { sentence: "Ali ile Ayşe geldi.",       target: "ile",       answer: "Bağlaç", hint: "Sözcük veya cümleleri birbirine bağlar.",            opts: ["Edat","Bağlaç","Zarf","İsim"] },
+  { sentence: "Kedi çatıdan atladı.",      target: "Kedi",      answer: "İsim",   hint: "Varlıkların adını bildiren sözcüktür.",             opts: ["İsim","Fiil","Zarf","Sıfat"] },
+  { sentence: "Güzel bir gün.",            target: "Güzel",     answer: "Sıfat",  hint: "İsmi niteleyen sözcüktür.",                         opts: ["Zarf","İsim","Sıfat","Zamir"] },
+  { sentence: "Okula kadar yürüdü.",       target: "kadar",     answer: "Edat",   hint: "İsimlerle kullanılarak anlam ilişkisi kurar.",       opts: ["Bağlaç","Edat","Zarf","Sıfat"] },
+  { sentence: "Sabah erken kalktı.",       target: "erken",     answer: "Zarf",   hint: "Zaman bildirerek fiile yardım eder.",                opts: ["Sıfat","İsim","Fiil","Zarf"] },
+  { sentence: "Ben seninle gelmek istiyorum.", target: "Ben",   answer: "Zamir",  hint: "Kişi zamiridir, isim yerine kullanılır.",            opts: ["İsim","Zarf","Zamir","Sıfat"] },
+  { sentence: "Büyük şehirde yaşıyor.",    target: "Büyük",     answer: "Sıfat",  hint: "İsmin nasıl olduğunu belirtir.",                    opts: ["İsim","Fiil","Sıfat","Zarf"] },
+  { sentence: "Ne kadar güzelsin!",        target: "Ne",        answer: "Zarf",   hint: "Sıfatı pekiştiren zarf görevindedir.",              opts: ["Zamir","Bağlaç","Sıfat","Zarf"] },
+  { sentence: "Hem Ali hem Veli geldi.",   target: "Hem",       answer: "Bağlaç", hint: "İki unsuru birbirine bağlar.",                      opts: ["Edat","İsim","Bağlaç","Zarf"] },
+  { sentence: "Masa örtüsü yıkandı.",      target: "Masa",      answer: "İsim",   hint: "Belirli bir nesnenin adıdır.",                      opts: ["Sıfat","İsim","Fiil","Zarf"] },
+];
+
+let current = 0, score = 0, correct = 0, answered = false;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  current = 0; score = 0; correct = 0; answered = false;
+  show('screen-game');
+  render();
+}
+
+function render() {
+  const q = QUESTIONS[current];
+  answered = false;
+
+  // sentence with highlighted target
+  const before = q.sentence.slice(0, q.sentence.indexOf(q.target));
+  const after  = q.sentence.slice(q.sentence.indexOf(q.target) + q.target.length);
+  document.getElementById('sentence').innerHTML =
+    before + `<span class="target">${q.target}</span>` + after;
+
+  document.getElementById('q-num').textContent = `${current+1}/15`;
+  document.getElementById('progress-fill').style.width = `${(current/15)*100}%`;
+
+  // options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  shuffle(q.opts).forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `${opt} <span class="check-icon"></span>`;
+    btn.onclick = () => pick(opt, btn);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').className = 'next-btn';
+}
+
+function pick(selected, btn) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[current];
+  const allBtns = document.querySelectorAll('.opt-btn');
+
+  allBtns.forEach(b => {
+    b.disabled = true;
+    const label = b.textContent.trim();
+    if (label === q.answer) {
+      b.classList.add('correct');
+      b.querySelector('.check-icon').textContent = ' ✓';
+    }
+  });
+
+  const fb = document.getElementById('feedback');
+  if (selected === q.answer) {
+    btn.classList.add('correct');
+    score += 10; correct++;
+    document.getElementById('score-val').textContent = score;
+    document.getElementById('correct-val').textContent = correct;
+    fb.className = 'feedback correct show';
+    fb.innerHTML = `<strong>✓ Doğru!</strong> ${q.hint}`;
+  } else {
+    btn.classList.add('wrong');
+    btn.querySelector('.check-icon').textContent = ' ✗';
+    fb.className = 'feedback wrong show';
+    fb.innerHTML = `<strong>✗ Yanlış.</strong> Doğru cevap: <strong>${q.answer}</strong>. ${q.hint}`;
+  }
+
+  const nb = document.getElementById('next-btn');
+  nb.className = 'next-btn show';
+  nb.textContent = current === QUESTIONS.length - 1 ? '🏁 Sonuçları Gör' : 'Sonraki →';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= QUESTIONS.length) showResult();
+  else render();
+}
+
+function showResult() {
+  show('screen-result');
+  const total = QUESTIONS.length;
+  const wrong = total - correct;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('result-score').textContent = score;
+  document.getElementById('val-correct').textContent = correct;
+  document.getElementById('val-wrong').textContent = wrong;
+  document.getElementById('val-pct').textContent = `%${pct}`;
+
+  if (pct >= 90)      { document.getElementById('result-title').textContent = 'Muhteşem! 🌟'; document.getElementById('trophy').textContent = '🏆'; }
+  else if (pct >= 70) { document.getElementById('result-title').textContent = 'Çok İyi! 👏';   document.getElementById('trophy').textContent = '🥈'; }
+  else if (pct >= 50) { document.getElementById('result-title').textContent = 'İyi Başlangıç!'; document.getElementById('trophy').textContent = '🥉'; }
+  else                { document.getElementById('result-title').textContent = 'Devam Et!';      document.getElementById('trophy').textContent = '📖'; }
+
+  document.getElementById('result-sub').textContent = `${correct}/${total} doğru · %${pct} başarı`;
+
+  setTimeout(() => {
+    document.getElementById('bar-correct').style.width = `${(correct/total)*100}%`;
+    document.getElementById('bar-wrong').style.width   = `${(wrong/total)*100}%`;
+    document.getElementById('bar-pct').style.width     = `${pct}%`;
+  }, 200);
+}
+
+function restartGame() { startGame(); }
+</script>
+</body>
+</html>
